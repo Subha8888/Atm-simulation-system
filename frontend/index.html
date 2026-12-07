@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ATM Simulation System — Humanoid Banking &amp; Admin Portal</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">ANB</div>
+      <div>
+        <h1>Apex National Bank — ATM &amp; Humanoid Banking Portal</h1>
+        <p class="subtitle">Frontend: HTML + CSS + JS &bull; Backend: C11 &bull; Storage: SQLite3</p>
+      </div>
+    </div>
+
+    <nav class="mode-tabs" aria-label="Portal Navigation">
+      <button class="mode-tab active" data-view="atm" type="button">🏧 ATM Kiosk</button>
+      <button class="mode-tab" data-view="holder" type="button">👤 Account Holder Sign-In</button>
+      <button class="mode-tab" data-view="admin" type="button">🛡️ Admin Portal</button>
+    </nav>
+
+    <div class="topbar-actions">
+      <div class="status-pill" id="serverStatusPill">
+        <span class="dot"></span>
+        <span id="serverStatusText">CONNECTING...</span>
+      </div>
+      <button class="btn-ghost" id="soundToggleBtn" type="button" title="Toggle ATM Keypad Beeps">
+        🔊 Sound: ON
+      </button>
+    </div>
+  </header>
+
+  <!-- Humanoid Digital Banking Concierge Banner -->
+  <section class="concierge-strip" aria-label="Humanoid Banking Assistant">
+    <div class="concierge-card" id="conciergeCard">
+      <div class="humanoid-avatar" id="humanoidAvatar" aria-hidden="true">
+        <svg viewBox="0 0 96 96" class="humanoid-svg">
+          <defs>
+            <linearGradient id="suitGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0284c7" />
+              <stop offset="100%" stop-color="#1d4ed8" />
+            </linearGradient>
+            <linearGradient id="skinGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fed7aa" />
+              <stop offset="100%" stop-color="#fdba74" />
+            </linearGradient>
+          </defs>
+          <circle cx="48" cy="48" r="45" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2" />
+          <!-- Shoulders / Suit -->
+          <path d="M18 86 C20 65, 34 60, 48 60 C62 60, 76 65, 78 86 Z" fill="url(#suitGrad)" />
+          <path d="M41 60 L48 74 L55 60 Z" fill="#f8fafc" />
+          <path d="M46 65 L48 78 L50 65 Z" fill="#38bdf8" />
+          <!-- Neck & Head -->
+          <rect x="42" y="50" width="12" height="12" rx="4" fill="#fb923c" />
+          <ellipse cx="48" cy="37" rx="16" ry="18" fill="url(#skinGrad)" />
+          <!-- Hair -->
+          <path d="M31 35 C31 20, 65 20, 65 35 C62 26, 35 26, 31 35 Z" fill="#1e293b" />
+          <!-- Eyes & Headset -->
+          <circle cx="42" cy="36" r="2.2" fill="#0f172a" class="eye-left" />
+          <circle cx="54" cy="36" r="2.2" fill="#0f172a" class="eye-right" />
+          <path d="M30 37 C30 24, 66 24, 66 37" fill="none" stroke="#38bdf8" stroke-width="2" />
+          <rect x="28" y="34" width="4" height="9" rx="2" fill="#38bdf8" />
+          <path d="M31 41 Q38 46 44 45" fill="none" stroke="#38bdf8" stroke-width="1.6" />
+          <!-- Smile -->
+          <path id="humanoidMouth" d="M42 44 Q48 49 54 44" fill="none" stroke="#7c2d12" stroke-width="2.2" stroke-linecap="round" />
+          <!-- Waving Hand -->
+          <g class="wave-hand">
+            <circle cx="75" cy="54" r="5.5" fill="url(#skinGrad)" />
+          </g>
+        </svg>
+      </div>
+      <div class="concierge-text">
+        <div class="concierge-title-row">
+          <span class="concierge-name">Aria &bull; Humanoid Banking Concierge</span>
+          <span class="concierge-mood" id="conciergeMood">READY TO ASSIST</span>
+        </div>
+        <p id="conciergeSpeech">
+          Hello! I am Aria, your digital banking assistant. Insert a card at the ATM, sign in as an Account Holder, or manage the branch from the Admin Portal.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 1: PHYSICAL ATM KIOSK -->
+  <main class="simulator-layout view-section" id="viewAtm">
+    <section class="atm-chassis" aria-label="ATM Machine Terminal">
+      <div class="atm-fascia-header">
+        <div class="bank-strip">
+          <span class="bank-logo-mark">◆</span>
+          <span>APEX 24/7 CASH &amp; BANKING TERMINAL</span>
+        </div>
+        <div class="terminal-id">TERM #ANB-0402</div>
+      </div>
+
+      <div class="screen-assembly">
+        <div class="softkeys-col left" id="leftKeys">
+          <button class="softkey" data-key="L1" type="button" aria-label="Left Key 1"><span>▸</span></button>
+          <button class="softkey" data-key="L2" type="button" aria-label="Left Key 2"><span>▸</span></button>
+          <button class="softkey" data-key="L3" type="button" aria-label="Left Key 3"><span>▸</span></button>
+          <button class="softkey" data-key="L4" type="button" aria-label="Left Key 4"><span>▸</span></button>
+        </div>
+
+        <div class="atm-crt" id="atmScreen">
+          <div class="crt-scanlines"></div>
+          <div class="crt-topbar">
+            <span id="screenHeaderLeft">APEX BANK ATM</span>
+            <span id="screenClock">--:--:--</span>
+          </div>
+          <div class="crt-body" id="crtBody"></div>
+          <div class="crt-footer" id="crtFooter">
+            <span>INSERT CARD OR SELECT FROM WALLET</span>
+          </div>
+        </div>
+
+        <div class="softkeys-col right" id="rightKeys">
+          <button class="softkey" data-key="R1" type="button" aria-label="Right Key 1"><span>◂</span></button>
+          <button class="softkey" data-key="R2" type="button" aria-label="Right Key 2"><span>◂</span></button>
+          <button class="softkey" data-key="R3" type="button" aria-label="Right Key 3"><span>◂</span></button>
+          <button class="softkey" data-key="R4" type="button" aria-label="Right Key 4"><span>◂</span></button>
+        </div>
+      </div>
+
+      <div class="hardware-deck">
+        <div class="keypad-housing">
+          <div class="housing-label">ENCRYPTED PIN PAD</div>
+          <div class="keypad-grid">
+            <button class="num-key" data-digit="1" type="button">1</button>
+            <button class="num-key" data-digit="2" type="button">2</button>
+            <button class="num-key" data-digit="3" type="button">3</button>
+            <button class="fn-key cancel" data-fn="CANCEL" type="button">CANCEL</button>
+
+            <button class="num-key" data-digit="4" type="button">4</button>
+            <button class="num-key" data-digit="5" type="button">5</button>
+            <button class="num-key" data-digit="6" type="button">6</button>
+            <button class="fn-key clear" data-fn="CLEAR" type="button">CLEAR</button>
+
+            <button class="num-key" data-digit="7" type="button">7</button>
+            <button class="num-key" data-digit="8" type="button">8</button>
+            <button class="num-key" data-digit="9" type="button">9</button>
+            <button class="fn-key enter" data-fn="ENTER" type="button">ENTER</button>
+
+            <button class="num-key empty" disabled type="button"></button>
+            <button class="num-key" data-digit="0" type="button">0</button>
+            <button class="num-key empty" disabled type="button"></button>
+            <button class="fn-key help" data-fn="MENU" type="button">MENU</button>
+          </div>
+        </div>
+
+        <div class="slots-housing">
+          <div class="hardware-slot card-slot">
+            <div class="slot-header">
+              <span>CARD READER</span>
+              <span class="slot-led" id="cardSlotLed"></span>
+            </div>
+            <div class="slot-mouth">
+              <div class="inserted-card-visual" id="insertedCardVisual">
+                <span class="chip"></span>
+                <span id="insertedCardLabel">NO CARD</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hardware-slot cash-slot">
+            <div class="slot-header">
+              <span>CASH DISPENSER / ACCEPTOR</span>
+              <span class="slot-led" id="cashSlotLed"></span>
+            </div>
+            <div class="slot-mouth cash-tray" id="cashDispenserTray">
+              <span class="tray-idle">DISPENSER READY</span>
+            </div>
+          </div>
+
+          <div class="hardware-slot receipt-slot">
+            <div class="slot-header">
+              <span>RECEIPT PRINTER</span>
+              <span class="slot-led" id="receiptSlotLed"></span>
+            </div>
+            <div class="slot-mouth receipt-mouth" id="receiptSlotStatus">
+              <span>PAPER READY</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side-panel">
+      <div class="panel-card">
+        <div class="panel-header">
+          <h2>💳 Account Holder Wallet</h2>
+          <span class="badge">SQLite Seeded</span>
+        </div>
+        <p class="panel-hint">Click any person's card to insert it into the ATM, or sign in via the Account Holder Portal tab.</p>
+        <div class="wallet-list" id="walletList">
+          <div class="loading-text">Loading cards from C backend...</div>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-header">
+          <h2>💵 ATM Cash Cassettes</h2>
+          <span class="badge green" id="cassetteTotalBadge">$0.00</span>
+        </div>
+        <div class="cassette-grid" id="cassetteGrid"></div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-header">
+          <h2>🧾 Thermal Receipt</h2>
+          <button class="btn-small" id="printReceiptBtn" type="button" disabled>Print / Save</button>
+        </div>
+        <div class="receipt-paper" id="receiptPaper">
+          <div class="receipt-empty">Complete an ATM transaction to generate a thermal receipt.</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- VIEW 2: ACCOUNT HOLDER PORTAL (SIGN-IN + FULL PERSONAL BANKING) -->
+  <section class="portal-layout view-section hidden" id="viewHolder" aria-label="Account Holder Portal">
+    <!-- Holder Sign-In Card -->
+    <div class="signin-shell" id="holderSignInBox">
+      <div class="panel-card signin-card">
+        <div class="human-badge-lg">👤</div>
+        <h2>Account Holder Sign-In</h2>
+        <p class="panel-hint">Sign in using your 16-digit Card Number or Account Number and 4-digit PIN to view all your personal details and manage transactions.</p>
+
+        <div class="form-stack">
+          <label>
+            Account Number or Card Number
+            <input type="text" id="holderLoginId" placeholder="e.g. 1001001001 or 4532019283741101" />
+          </label>
+          <label>
+            4-Digit Security PIN
+            <input type="password" id="holderLoginPin" maxlength="4" placeholder="••••" />
+          </label>
+          <button class="btn-accent btn-lg" id="holderSignInBtn" type="button">Sign In to My Account ▸</button>
+          <div class="error-banner hidden" id="holderLoginError"></div>
+        </div>
+
+        <div class="quick-fill-box">
+          <span class="muted">Quick Demo Sign-In:</span>
+          <div class="quick-fill-chips" id="holderQuickFillChips"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Holder Authenticated Dashboard -->
+    <div class="holder-dashboard hidden" id="holderDashboard">
+      <div class="holder-hero panel-card">
+        <div class="holder-identity">
+          <div class="person-avatar" id="holderAvatarInitials">AS</div>
+          <div>
+            <div class="hero-kicker">VERIFIED ACCOUNT HOLDER</div>
+            <h2 id="holderHeroName">—</h2>
+            <p class="muted" id="holderHeroMeta">—</p>
+          </div>
+        </div>
+        <div class="holder-balance-box">
+          <span class="muted">Available Balance</span>
+          <div class="hero-balance" id="holderHeroBalance">$0.00</div>
+          <span class="muted" id="holderHeroLimit">Daily Limit Remaining: $0.00</span>
+        </div>
+        <div class="holder-hero-actions">
+          <button class="btn-accent" id="holderRefreshBalBtn" type="button">🔍 Balance Enquiry</button>
+          <button class="btn-ghost" id="holderSignOutBtn" type="button">🚪 Sign Out</button>
+        </div>
+      </div>
+
+      <div class="holder-grid">
+        <!-- All Account Holder Personal Details -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2>🪪 Complete Account Holder Details</h2>
+            <span class="badge" id="holderStatusBadge">ACTIVE</span>
+          </div>
+          <div class="details-list" id="holderAllDetails"></div>
+        </div>
+
+        <!-- Money Withdraw, Deposit, Fund Transfer, Change PIN -->
+        <div class="panel-card">
+          <div class="subtab-row" role="tablist">
+            <button class="subtab active" data-htab="withdraw" type="button">💸 Withdraw Money</button>
+            <button class="subtab" data-htab="deposit" type="button">📥 Deposit Money</button>
+            <button class="subtab" data-htab="transfer" type="button">🔁 Fund Transfer</button>
+            <button class="subtab" data-htab="pin" type="button">🔐 Change PIN</button>
+          </div>
+
+          <div class="htab-panel" id="htab-withdraw">
+            <p class="panel-hint">Withdraw cash in multiples of $10. Bills are dispensed optimally from ATM SQLite cassettes.</p>
+            <div class="preset-row">
+              <button class="btn-small h-wd-preset" data-amt="20" type="button">$20</button>
+              <button class="btn-small h-wd-preset" data-amt="50" type="button">$50</button>
+              <button class="btn-small h-wd-preset" data-amt="100" type="button">$100</button>
+              <button class="btn-small h-wd-preset" data-amt="200" type="button">$200</button>
+              <button class="btn-small h-wd-preset" data-amt="500" type="button">$500</button>
+            </div>
+            <div class="form-stack">
+              <label>Withdrawal Amount (USD)
+                <input type="number" id="hWithdrawAmt" min="10" step="10" placeholder="e.g. 150" />
+              </label>
+              <button class="btn-accent" id="hWithdrawBtn" type="button">Withdraw Cash Now</button>
+            </div>
+          </div>
+
+          <div class="htab-panel hidden" id="htab-deposit">
+            <p class="panel-hint">Enter bill quantities to deposit directly into your account and ATM cassettes.</p>
+            <div class="refill-inputs">
+              <label>$100 Bills <input type="number" id="hDep100" min="0" value="0" /></label>
+              <label>$50 Bills <input type="number" id="hDep50" min="0" value="0" /></label>
+              <label>$20 Bills <input type="number" id="hDep20" min="0" value="0" /></label>
+              <label>$10 Bills <input type="number" id="hDep10" min="0" value="0" /></label>
+            </div>
+            <button class="btn-accent" id="hDepositBtn" type="button">Deposit Cash Now</button>
+          </div>
+
+          <div class="htab-panel hidden" id="htab-transfer">
+            <p class="panel-hint">Transfer money instantly to another Apex National Bank account number (e.g. 1001002002).</p>
+            <div class="form-stack">
+              <label>Recipient Account Number
+                <input type="text" id="hTransferTarget" placeholder="e.g. 1001002002" />
+              </label>
+              <label>Amount (USD)
+                <input type="number" id="hTransferAmt" min="1" placeholder="e.g. 250" />
+              </label>
+              <label>Transfer Note
+                <input type="text" id="hTransferNote" placeholder="e.g. Family support" />
+              </label>
+              <button class="btn-accent" id="hTransferBtn" type="button">Send Fund Transfer</button>
+            </div>
+          </div>
+
+          <div class="htab-panel hidden" id="htab-pin">
+            <p class="panel-hint">Update your 4-digit ATM &amp; Portal security PIN.</p>
+            <div class="form-stack">
+              <label>Current PIN <input type="password" id="hPinOld" maxlength="4" placeholder="••••" /></label>
+              <label>New 4-Digit PIN <input type="password" id="hPinNew" maxlength="4" placeholder="••••" /></label>
+              <label>Confirm New PIN <input type="password" id="hPinConf" maxlength="4" placeholder="••••" /></label>
+              <button class="btn-accent" id="hChangePinBtn" type="button">Update Security PIN</button>
+            </div>
+          </div>
+
+          <div class="crt-msg hidden" id="holderActionFeedback"></div>
+        </div>
+      </div>
+
+      <!-- Holder Statement + Receipt -->
+      <div class="holder-grid" style="margin-top:16px;">
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2>📜 Account Transaction Ledger</h2>
+            <button class="btn-small" id="hRefreshTxBtn" type="button">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table class="admin-table" id="holderTxTable">
+              <thead>
+                <tr><th>Ref</th><th>Date/Time</th><th>Type</th><th>Amount</th><th>Balance After</th><th>Note</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2>🧾 Latest Digital Receipt</h2>
+            <button class="btn-small" id="hDownloadReceiptBtn" type="button" disabled>Save Receipt</button>
+          </div>
+          <div class="receipt-paper" id="holderReceiptPaper">
+            <div class="receipt-empty">Perform Balance Enquiry, Withdrawal, Deposit, or Transfer to view your receipt.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: FULL ADMIN PORTAL -->
+  <section class="portal-layout view-section hidden" id="viewAdmin" aria-label="Branch Admin Portal">
+    <div class="signin-shell" id="adminPortalAuthBox">
+      <div class="panel-card signin-card">
+        <div class="human-badge-lg">🛡️</div>
+        <h2>Branch &amp; ATM Admin Portal</h2>
+        <p class="panel-hint">Authorized officers can open new accounts, edit all account holder details, edit admin profile (Position, Vill, Dist, State), refill cash cassettes, and audit all transactions.</p>
+        <div class="form-stack">
+          <label>
+            Administrator Security PIN <span class="muted">(Default: 999999)</span>
+            <input type="password" id="adminPortalPinInput" maxlength="10" placeholder="999999" />
+          </label>
+          <button class="btn-accent btn-lg" id="adminPortalLoginBtn" type="button">Enter Admin Portal ▸</button>
+          <div class="error-banner hidden" id="adminPortalAuthErr"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="admin-portal-body hidden" id="adminPortalBody">
+      <!-- Admin Officer Profile + Edit Admin Details -->
+      <div class="admin-top-grid">
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2>👔 Admin Officer Profile</h2>
+            <span class="badge green">BRANCH ADMIN</span>
+          </div>
+          <div class="admin-officer-banner">
+            <div class="person-avatar admin-av" id="adminAvatarInitials">RK</div>
+            <div>
+              <h3 id="adminDisplayName">—</h3>
+              <div class="muted" id="adminDisplayPosition">—</div>
+              <div class="muted" id="adminDisplayLocation" style="font-size:0.8rem;margin-top:2px;">—</div>
+            </div>
+          </div>
+          <h3 style="font-size:0.88rem;margin:12px 0 8px;">Edit Admin Details (Position, Vill, Dist, State)</h3>
+          <div class="form-grid-2">
+            <label>Admin Full Name <input type="text" id="admProfName" /></label>
+            <label>Position / Role <input type="text" id="admProfPosition" placeholder="e.g. Branch Manager" /></label>
+            <label>Village (Vill) <input type="text" id="admProfVill" placeholder="e.g. Rampur" /></label>
+            <label>District (Dist) <input type="text" id="admProfDist" placeholder="e.g. Bankura" /></label>
+            <label>State <input type="text" id="admProfState" placeholder="e.g. West Bengal" /></label>
+            <label>Phone <input type="text" id="admProfPhone" /></label>
+            <label style="grid-column:span 2;">Email <input type="email" id="admProfEmail" /></label>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;">
+            <span class="muted" id="admProfUpdated" style="font-size:0.75rem;"></span>
+            <button class="btn-accent" id="saveAdminProfileBtn" type="button">Save Admin Details</button>
+          </div>
+          <div class="crt-msg hidden" id="adminProfileFeedback"></div>
+        </div>
+
+        <!-- New Account Opening -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2>🆕 New Account Opening</h2>
+            <span class="badge">Full KYC Details</span>
+          </div>
+          <div class="form-grid-2">
+            <label>Account Holder Name <input type="text" id="newHolderName" placeholder="e.g. Elena Ray" /></label>
+            <label>Account Type
+              <select id="newAccountType">
+                <option value="Savings">Savings</option>
+                <option value="Checking">Checking</option>
+              </select>
+            </label>
+            <label>16-Digit Card Number <input type="text" id="newCardNumber" maxlength="16" placeholder="4532019283744404" /></label>
+            <label>Account Number <input type="text" id="newAccountNumber" placeholder="1001004004" /></label>
+            <label>Phone <input type="text" id="newHolderPhone" placeholder="+91 98000 12345" /></label>
+            <label>Email <input type="email" id="newHolderEmail" placeholder="elena@mail.com" /></label>
+            <label>Village (Vill) <input type="text" id="newHolderVill" placeholder="Village" /></label>
+            <label>District (Dist) <input type="text" id="newHolderDist" placeholder="District" /></label>
+            <label>State <input type="text" id="newHolderState" placeholder="State" /></label>
+            <label>4-Digit PIN <input type="text" id="newPin" maxlength="4" placeholder="4-digit PIN" /></label>
+            <label>Initial Balance ($) <input type="number" id="newBalance" min="0" value="2000" /></label>
+            <label>Daily Limit ($) <input type="number" id="newDailyLimit" min="100" value="1500" /></label>
+          </div>
+          <div style="display:flex;justify-content:flex-end;margin-top:10px;">
+            <button class="btn-accent" id="adminCreateAccBtn" type="button">Open New Account &amp; Issue Card</button>
+          </div>
+          <div class="crt-msg hidden" id="adminCreateFeedback"></div>
+        </div>
+      </div>
+
+      <!-- Account Holders Directory (with Edit All Details) -->
+      <div class="panel-card" style="margin-top:16px;">
+        <div class="panel-header">
+          <h2>👥 All Account Holders (View &amp; Edit All Details)</h2>
+          <button class="btn-small" id="adminRefreshBtn" type="button">↻ Refresh All</button>
+        </div>
+        <div class="table-wrap">
+          <table class="admin-table" id="adminAccountsTable">
+            <thead>
+              <tr>
+                <th>Holder</th>
+                <th>Card &amp; Account #</th>
+                <th>Type</th>
+                <th>Phone &amp; Email</th>
+                <th>Vill / Dist / State</th>
+                <th>Balance</th>
+                <th>Daily Limit</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Cassettes Refill & Global Audit Log -->
+      <div class="admin-top-grid" style="margin-top:16px;">
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2>💵 ATM Cash Cassette Control</h2>
+            <span class="badge green" id="adminCassetteTotal">$0.00</span>
+          </div>
+          <div class="cassette-grid" id="adminCassetteGrid" style="margin-bottom:12px;"></div>
+          <div class="refill-inputs">
+            <label>Add $100 Bills <input type="number" id="refill100" min="0" value="10" /></label>
+            <label>Add $50 Bills <input type="number" id="refill50" min="0" value="10" /></label>
+            <label>Add $20 Bills <input type="number" id="refill20" min="0" value="20" /></label>
+            <label>Add $10 Bills <input type="number" id="refill10" min="0" value="20" /></label>
+          </div>
+          <button class="btn-accent" id="adminRefillBtn" type="button">Replenish ATM Cash Cassettes</button>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2>📒 Global SQLite Audit Transactions</h2>
+            <button class="btn-ghost btn-small" id="adminLockBtn" type="button">Lock Admin Session</button>
+          </div>
+          <div class="table-wrap" style="max-height:310px;overflow-y:auto;">
+            <table class="admin-table" id="adminTxTable">
+              <thead>
+                <tr>
+                  <th>Ref</th>
+                  <th>Time</th>
+                  <th>Holder</th>
+                  <th>Type</th>
+                  <th>Amount</th>
+                  <th>Balance After</th>
+                  <th>Note</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modal: Edit All Account Holder Details -->
+  <div class="modal-backdrop hidden" id="editHolderModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2>✏️ Edit Account Holder Details</h2>
+          <p class="panel-hint" id="editHolderSubtitle">Update personal, address, balance, limit, PIN, or card lock status.</p>
+        </div>
+        <button class="btn-ghost" id="closeEditHolderBtn" type="button">✕ Close</button>
+      </div>
+      <input type="hidden" id="editAccId" />
+      <div class="form-grid-2">
+        <label>Full Name <input type="text" id="editHolderName" /></label>
+        <label>Account Type
+          <select id="editAccountType">
+            <option value="Savings">Savings</option>
+            <option value="Checking">Checking</option>
+          </select>
+        </label>
+        <label>Phone <input type="text" id="editPhone" /></label>
+        <label>Email <input type="email" id="editEmail" /></label>
+        <label>Village (Vill) <input type="text" id="editVill" /></label>
+        <label>District (Dist) <input type="text" id="editDist" /></label>
+        <label>State <input type="text" id="editState" /></label>
+        <label>Balance ($) <input type="number" id="editBalance" min="0" step="0.01" /></label>
+        <label>Daily Limit ($) <input type="number" id="editDailyLimit" min="10" step="10" /></label>
+        <label>Card Status
+          <select id="editIsLocked">
+            <option value="false">Active (Unlocked)</option>
+            <option value="true">Locked</option>
+          </select>
+        </label>
+        <label style="grid-column:span 2;">Reset 4-Digit PIN <span class="muted">(Leave blank to keep existing PIN)</span>
+          <input type="text" id="editNewPin" maxlength="4" placeholder="Optional new 4-digit PIN" />
+        </label>
+      </div>
+      <div class="error-banner hidden" id="editHolderError"></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px;">
+        <button class="btn-ghost" id="cancelEditHolderBtn" type="button">Cancel</button>
+        <button class="btn-accent" id="saveEditHolderBtn" type="button">Save Account Holder Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
